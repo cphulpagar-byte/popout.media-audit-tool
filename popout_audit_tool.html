@@ -1,0 +1,1158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>popout.media — Client Audit Tool</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --red: #E8231A;
+    --red-dark: #B81B13;
+    --red-dim: rgba(232,35,26,0.12);
+    --red-dim2: rgba(232,35,26,0.06);
+    --bg: #0D0D0D;
+    --bg2: #141414;
+    --bg3: #1A1A1A;
+    --bg4: #222222;
+    --bg5: #2A2A2A;
+    --border: rgba(255,255,255,0.08);
+    --border2: rgba(255,255,255,0.14);
+    --text: #F5F5F5;
+    --text2: #AAAAAA;
+    --text3: #666666;
+    --green: #22C55E;
+    --amber: #F59E0B;
+    --green-dim: rgba(34,197,94,0.12);
+    --amber-dim: rgba(245,158,11,0.12);
+    --radius: 12px;
+    --radius-sm: 8px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { font-family: 'Inter', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+  body { display: flex; flex-direction: column; min-height: 100vh; }
+
+  /* ── TOP NAV ── */
+  nav {
+    background: var(--bg2);
+    border-bottom: 1px solid var(--border);
+    padding: 0 24px;
+    height: 56px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .nav-logo { display: flex; align-items: center; gap: 10px; }
+  .nav-logo-box {
+    width: 32px; height: 32px;
+    background: var(--red);
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700; font-size: 15px; color: #fff;
+  }
+  .nav-logo-text { font-weight: 700; font-size: 15px; color: var(--text); letter-spacing: -0.3px; }
+  .nav-logo-text span { color: var(--red); }
+  .nav-badge {
+    font-size: 10px;
+    background: var(--red-dim);
+    color: var(--red);
+    border: 1px solid rgba(232,35,26,0.25);
+    padding: 3px 9px;
+    border-radius: 20px;
+    letter-spacing: 0.5px;
+    font-weight: 600;
+    text-transform: uppercase;
+  }
+  .nav-tabs { display: flex; gap: 4px; }
+  .nav-tab {
+    padding: 6px 14px;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    border: none;
+    background: transparent;
+    color: var(--text2);
+    transition: all 0.15s;
+  }
+  .nav-tab:hover { background: var(--bg4); color: var(--text); }
+  .nav-tab.active { background: var(--red); color: #fff; }
+
+  /* ── PAGE SHELLS ── */
+  .page { display: none; flex: 1; }
+  .page.active { display: block; }
+
+  /* ── AUDIT PAGE ── */
+  .audit-layout {
+    max-width: 780px;
+    margin: 0 auto;
+    padding: 32px 24px 80px;
+  }
+
+  /* ── STEP WIZARD ── */
+  .steps-bar {
+    display: flex;
+    align-items: center;
+    margin-bottom: 32px;
+    gap: 0;
+  }
+  .step-item {
+    display: flex;
+    align-items: center;
+    flex: 1;
+  }
+  .step-item:last-child { flex: 0; }
+  .step-circle {
+    width: 30px; height: 30px;
+    border-radius: 50%;
+    border: 2px solid var(--border2);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px; font-weight: 600;
+    color: var(--text3);
+    background: var(--bg3);
+    flex-shrink: 0;
+    transition: all 0.2s;
+    position: relative;
+    z-index: 1;
+  }
+  .step-circle.active { border-color: var(--red); color: var(--red); background: var(--red-dim); }
+  .step-circle.done { border-color: var(--green); background: var(--green); color: #fff; }
+  .step-circle.done::after { content: '✓'; font-size: 13px; }
+  .step-circle.done .step-num { display: none; }
+  .step-label { font-size: 11px; color: var(--text3); margin-top: 4px; white-space: nowrap; }
+  .step-label.active { color: var(--red); font-weight: 600; }
+  .step-label.done { color: var(--green); }
+  .step-wrap { display: flex; flex-direction: column; align-items: center; }
+  .step-line { flex: 1; height: 1px; background: var(--border); margin: 0 8px; position: relative; top: -8px; }
+  .step-line.done { background: var(--green); }
+
+  /* ── CARDS ── */
+  .card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 24px;
+    margin-bottom: 16px;
+  }
+  .card-title {
+    font-size: 13px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    color: var(--text3);
+    margin-bottom: 20px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .card-title .icon { font-size: 16px; }
+
+  /* ── FORM ── */
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .form-grid.single { grid-template-columns: 1fr; }
+  .field { display: flex; flex-direction: column; gap: 6px; }
+  .field label { font-size: 12px; color: var(--text2); font-weight: 500; }
+  .field input, .field select, .field textarea {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    color: var(--text);
+    font-family: 'Inter', sans-serif;
+    font-size: 14px;
+    padding: 10px 14px;
+    outline: none;
+    transition: border-color 0.15s;
+  }
+  .field input:focus, .field select:focus, .field textarea:focus { border-color: var(--red); }
+  .field select { cursor: pointer; }
+  .field select option { background: var(--bg3); }
+  .field textarea { resize: vertical; min-height: 80px; }
+  ::placeholder { color: var(--text3); }
+
+  /* ── BUSINESS TYPE GRID ── */
+  .biz-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .biz-card {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 16px 12px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .biz-card:hover { border-color: var(--border2); background: var(--bg4); }
+  .biz-card.sel { border-color: var(--red); background: var(--red-dim); }
+  .biz-card .biz-icon { font-size: 28px; margin-bottom: 8px; }
+  .biz-card .biz-name { font-size: 13px; font-weight: 500; color: var(--text2); }
+  .biz-card.sel .biz-name { color: var(--red); }
+
+  /* ── AUDIT QUESTIONS ── */
+  .section-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  .section-icon {
+    width: 34px; height: 34px;
+    border-radius: 8px;
+    background: var(--red-dim);
+    border: 1px solid rgba(232,35,26,0.2);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px;
+  }
+  .section-name { font-size: 15px; font-weight: 600; }
+  .section-count { font-size: 12px; color: var(--text3); margin-left: auto; }
+
+  .question-block {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 16px;
+    margin-bottom: 10px;
+    transition: border-color 0.15s;
+  }
+  .question-block.answered { border-color: rgba(232,35,26,0.2); }
+  .q-text { font-size: 14px; font-weight: 500; margin-bottom: 4px; }
+  .q-hint { font-size: 12px; color: var(--text3); margin-bottom: 12px; }
+  .score-btns { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .score-btn {
+    width: 40px; height: 40px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+    background: var(--bg4);
+    color: var(--text2);
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.12s;
+  }
+  .score-btn:hover { border-color: var(--border2); color: var(--text); }
+  .score-btn[data-val="1"].sel, .score-btn[data-val="2"].sel { background: rgba(220,38,38,0.2); border-color: #DC2626; color: #FCA5A5; }
+  .score-btn[data-val="3"].sel { background: rgba(245,158,11,0.2); border-color: #F59E0B; color: #FCD34D; }
+  .score-btn[data-val="4"].sel, .score-btn[data-val="5"].sel { background: rgba(34,197,94,0.2); border-color: #22C55E; color: #86EFAC; }
+  .score-legend { font-size: 11px; color: var(--text3); margin-left: 4px; }
+  .add-note-btn { font-size: 12px; color: var(--red); background: none; border: none; cursor: pointer; margin-top: 10px; display: flex; align-items: center; gap: 4px; opacity: 0.8; }
+  .add-note-btn:hover { opacity: 1; }
+  .note-input { display: none; margin-top: 8px; }
+  .note-input textarea {
+    width: 100%;
+    background: var(--bg4);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 8px 12px;
+    font-size: 13px;
+    color: var(--text);
+    font-family: 'Inter', sans-serif;
+    resize: vertical;
+    min-height: 56px;
+    outline: none;
+  }
+  .note-input textarea:focus { border-color: var(--red); }
+
+  /* ── BUTTONS ── */
+  .btn-row { display: flex; gap: 10px; justify-content: flex-end; margin-top: 24px; }
+  .btn {
+    padding: 11px 22px;
+    border-radius: var(--radius-sm);
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    border: none;
+    transition: all 0.15s;
+    font-family: 'Inter', sans-serif;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .btn-primary { background: var(--red); color: #fff; }
+  .btn-primary:hover { background: var(--red-dark); }
+  .btn-secondary { background: var(--bg4); color: var(--text2); border: 1px solid var(--border); }
+  .btn-secondary:hover { background: var(--bg5); color: var(--text); }
+  .btn-ghost { background: transparent; color: var(--text3); border: 1px solid var(--border); }
+  .btn-ghost:hover { color: var(--text2); border-color: var(--border2); }
+
+  /* ── RESULTS ── */
+  .score-overview {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+  .score-tile {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 16px;
+    text-align: center;
+  }
+  .score-tile .val { font-size: 26px; font-weight: 700; color: var(--text); }
+  .score-tile .lbl { font-size: 11px; color: var(--text3); margin-top: 4px; text-transform: uppercase; letter-spacing: 0.5px; }
+  .score-tile .val.good { color: var(--green); }
+  .score-tile .val.mid { color: var(--amber); }
+  .score-tile .val.bad { color: var(--red); }
+
+  .status-banner {
+    border-radius: var(--radius-sm);
+    padding: 16px 20px;
+    margin-bottom: 20px;
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+  }
+  .status-banner.good { background: rgba(34,197,94,0.08); border: 1px solid rgba(34,197,94,0.2); }
+  .status-banner.mid { background: rgba(245,158,11,0.08); border: 1px solid rgba(245,158,11,0.2); }
+  .status-banner.bad { background: rgba(232,35,26,0.08); border: 1px solid rgba(232,35,26,0.2); }
+  .status-icon { font-size: 22px; flex-shrink: 0; margin-top: 1px; }
+  .status-title { font-size: 15px; font-weight: 600; margin-bottom: 4px; }
+  .status-body { font-size: 13px; color: var(--text2); line-height: 1.6; }
+
+  .cat-bars { margin-bottom: 20px; }
+  .cat-bar-row { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+  .cat-bar-name { font-size: 12px; color: var(--text2); width: 140px; flex-shrink: 0; }
+  .cat-bar-track { flex: 1; background: var(--bg4); border-radius: 4px; height: 8px; overflow: hidden; }
+  .cat-bar-fill { height: 100%; border-radius: 4px; background: var(--red); transition: width 0.5s; }
+  .cat-bar-fill.good { background: var(--green); }
+  .cat-bar-fill.mid { background: var(--amber); }
+  .cat-bar-pct { font-size: 12px; color: var(--text3); width: 36px; text-align: right; flex-shrink: 0; }
+
+  .plan-section { margin-top: 24px; }
+  .plan-title { font-size: 13px; font-weight: 600; color: var(--text3); text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 14px; }
+  .plan-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .plan-card {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 16px;
+  }
+  .plan-badge {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 3px 10px;
+    border-radius: 20px;
+    margin-bottom: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  .plan-badge.m1 { background: rgba(232,35,26,0.15); color: #FCA5A5; border: 1px solid rgba(232,35,26,0.25); }
+  .plan-badge.m3 { background: rgba(245,158,11,0.15); color: #FCD34D; border: 1px solid rgba(245,158,11,0.25); }
+  .plan-badge.m6 { background: rgba(34,197,94,0.15); color: #86EFAC; border: 1px solid rgba(34,197,94,0.25); }
+  .plan-card-title { font-size: 13px; font-weight: 600; margin-bottom: 12px; }
+  .plan-item { display: flex; align-items: flex-start; gap: 8px; margin-bottom: 8px; font-size: 12px; color: var(--text2); line-height: 1.5; }
+  .plan-item::before { content: '→'; color: var(--red); flex-shrink: 0; margin-top: 1px; }
+
+  /* ── DIVIDER ── */
+  .divider { border: none; border-top: 1px solid var(--border); margin: 20px 0; }
+
+  /* ── HISTORY PAGE ── */
+  .history-layout { max-width: 900px; margin: 0 auto; padding: 32px 24px; }
+  .history-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 24px; }
+  .history-title { font-size: 20px; font-weight: 700; }
+  .history-sub { font-size: 13px; color: var(--text3); margin-top: 2px; }
+  .empty-state {
+    text-align: center;
+    padding: 80px 24px;
+    color: var(--text3);
+  }
+  .empty-icon { font-size: 48px; margin-bottom: 16px; opacity: 0.4; }
+  .empty-text { font-size: 16px; font-weight: 600; margin-bottom: 6px; color: var(--text2); }
+  .empty-sub { font-size: 13px; }
+
+  .history-table { width: 100%; border-collapse: collapse; }
+  .history-table th {
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    color: var(--text3);
+    padding: 12px 16px;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+  }
+  .history-table td {
+    padding: 14px 16px;
+    font-size: 13px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: middle;
+  }
+  .history-table tr:hover td { background: var(--bg3); }
+  .history-biz-name { font-weight: 600; font-size: 14px; }
+  .history-biz-type { font-size: 11px; color: var(--text3); margin-top: 2px; }
+  .score-pill {
+    display: inline-block;
+    padding: 4px 12px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 700;
+  }
+  .score-pill.good { background: rgba(34,197,94,0.15); color: #86EFAC; }
+  .score-pill.mid { background: rgba(245,158,11,0.15); color: #FCD34D; }
+  .score-pill.bad { background: rgba(232,35,26,0.15); color: #FCA5A5; }
+  .action-btns { display: flex; gap: 6px; }
+  .icon-btn {
+    width: 32px; height: 32px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: transparent;
+    cursor: pointer;
+    font-size: 14px;
+    display: flex; align-items: center; justify-content: center;
+    color: var(--text3);
+    transition: all 0.12s;
+  }
+  .icon-btn:hover { border-color: var(--red); color: var(--red); background: var(--red-dim); }
+  .icon-btn.del:hover { border-color: #DC2626; color: #FCA5A5; background: rgba(220,38,38,0.1); }
+
+  /* ── MODAL (View Audit) ── */
+  .modal-overlay {
+    display: none;
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.75);
+    z-index: 200;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    background: var(--bg2);
+    border: 1px solid var(--border2);
+    border-radius: var(--radius);
+    width: 100%;
+    max-width: 720px;
+    max-height: 90vh;
+    overflow-y: auto;
+    padding: 28px;
+    position: relative;
+  }
+  .modal-close {
+    position: absolute; top: 16px; right: 16px;
+    width: 32px; height: 32px;
+    border-radius: 50%;
+    border: 1px solid var(--border);
+    background: var(--bg4);
+    color: var(--text2);
+    font-size: 18px;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    line-height: 1;
+  }
+  .modal-close:hover { border-color: var(--red); color: var(--red); }
+  .modal-bizname { font-size: 22px; font-weight: 700; margin-bottom: 4px; }
+  .modal-meta { font-size: 13px; color: var(--text3); margin-bottom: 20px; }
+
+  /* ── PROGRESS BAR ── */
+  .prog-wrap { margin-bottom: 28px; }
+  .prog-info { display: flex; justify-content: space-between; font-size: 12px; color: var(--text3); margin-bottom: 6px; }
+  .prog-track { background: var(--bg4); border-radius: 4px; height: 4px; overflow: hidden; }
+  .prog-fill { height: 100%; background: var(--red); border-radius: 4px; transition: width 0.3s; }
+
+  /* ── TOOLTIP / TAGS ── */
+  .tag {
+    display: inline-block;
+    font-size: 11px;
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-weight: 600;
+  }
+  .tag-biz { background: var(--red-dim); color: var(--red); border: 1px solid rgba(232,35,26,0.2); }
+
+  @media (max-width: 600px) {
+    .form-grid { grid-template-columns: 1fr; }
+    .biz-grid { grid-template-columns: repeat(2, 1fr); }
+    .score-overview { grid-template-columns: repeat(2, 1fr); }
+    .plan-cards { grid-template-columns: 1fr; }
+    nav { padding: 0 12px; }
+    .nav-tabs .nav-tab { padding: 6px 10px; font-size: 12px; }
+    .audit-layout, .history-layout { padding: 20px 12px 60px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-logo">
+    <div class="nav-logo-box">P</div>
+    <div>
+      <div class="nav-logo-text">popout<span>.media</span></div>
+    </div>
+    <span class="nav-badge">🔒 Internal</span>
+  </div>
+  <div class="nav-tabs">
+    <button class="nav-tab active" onclick="showPage('audit')">+ New Audit</button>
+    <button class="nav-tab" onclick="showPage('history')">📋 History</button>
+  </div>
+</nav>
+
+<!-- ══ AUDIT PAGE ══ -->
+<div id="page-audit" class="page active">
+  <div class="audit-layout">
+
+    <!-- STEP BAR -->
+    <div class="steps-bar" id="stepsBar"></div>
+    <div class="prog-wrap">
+      <div class="prog-info">
+        <span id="progLabel">Step 1 of 4 — Client details</span>
+        <span id="progPct">25%</span>
+      </div>
+      <div class="prog-track"><div class="prog-fill" id="progFill" style="width:25%"></div></div>
+    </div>
+
+    <!-- STEP 1: CLIENT INFO -->
+    <div id="s1" class="step-panel">
+      <div class="card">
+        <div class="card-title"><span class="icon">🏢</span> Client details</div>
+        <div class="form-grid" style="margin-bottom:14px">
+          <div class="field"><label>Business name *</label><input id="f-bizname" placeholder="e.g. Bella Salon, Muscle Factory..."></div>
+          <div class="field"><label>Owner / contact name</label><input id="f-owner" placeholder="e.g. Priya Sharma"></div>
+          <div class="field"><label>Phone number</label><input id="f-phone" placeholder="+91 98xxx xxxxx"></div>
+          <div class="field"><label>Location</label><input id="f-location" placeholder="e.g. Kharghar, Navi Mumbai"></div>
+          <div class="field"><label>Instagram handle</label><input id="f-insta" placeholder="@theirbusiness"></div>
+          <div class="field"><label>Approx monthly revenue</label><input id="f-revenue" placeholder="e.g. ₹80,000"></div>
+        </div>
+        <div class="form-grid single">
+          <div class="field"><label>Meeting date</label><input id="f-date" type="date"></div>
+          <div class="field"><label>Meeting notes (pain points, goals)</label>
+            <textarea id="f-notes" placeholder="What's their current problem? What do they want to grow? Any context..."></textarea>
+          </div>
+        </div>
+      </div>
+      <div class="btn-row"><button class="btn btn-primary" onclick="goStep(2)">Next → Business type</button></div>
+    </div>
+
+    <!-- STEP 2: BUSINESS TYPE -->
+    <div id="s2" class="step-panel" style="display:none">
+      <div class="card">
+        <div class="card-title"><span class="icon">🏷️</span> What type of business?</div>
+        <div class="biz-grid" id="bizGrid"></div>
+        <div class="field" style="margin-top:16px">
+          <label>Sub-category / specialty (optional)</label>
+          <input id="f-subcat" placeholder="e.g. Unisex salon, CrossFit gym, Multi-cuisine restaurant...">
+        </div>
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-ghost" onclick="goStep(1)">← Back</button>
+        <button class="btn btn-primary" onclick="goStep(3)">Next → Start Audit</button>
+      </div>
+    </div>
+
+    <!-- STEP 3: QUESTIONS -->
+    <div id="s3" class="step-panel" style="display:none">
+      <div id="auditQs"></div>
+      <div class="btn-row">
+        <button class="btn btn-ghost" onclick="goStep(2)">← Back</button>
+        <button class="btn btn-primary" onclick="goStep(4)">Generate Growth Plan →</button>
+      </div>
+    </div>
+
+    <!-- STEP 4: RESULTS -->
+    <div id="s4" class="step-panel" style="display:none">
+      <div id="resultsHtml"></div>
+      <div class="btn-row">
+        <button class="btn btn-ghost" onclick="goStep(3)">← Edit answers</button>
+        <button class="btn btn-secondary" onclick="saveAndNew()">💾 Save & New Audit</button>
+        <button class="btn btn-primary" onclick="saveAudit()">✅ Save Audit</button>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ══ HISTORY PAGE ══ -->
+<div id="page-history" class="page">
+  <div class="history-layout">
+    <div class="history-header">
+      <div>
+        <div class="history-title">Audit History</div>
+        <div class="history-sub">All past client business audits</div>
+      </div>
+      <button class="btn btn-primary" onclick="showPage('audit')">+ New Audit</button>
+    </div>
+    <div id="historyContent"></div>
+  </div>
+</div>
+
+<!-- VIEW MODAL -->
+<div class="modal-overlay" id="viewModal">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal()">×</button>
+    <div id="modalContent"></div>
+  </div>
+</div>
+
+<script>
+// ══════════════════════════════════════
+// DATA
+// ══════════════════════════════════════
+const BIZ_TYPES = [
+  {id:'gym',    name:'Gym / Fitness',      icon:'🏋️'},
+  {id:'cafe',   name:'Cafe / Restaurant',  icon:'☕'},
+  {id:'salon',  name:'Salon / Parlour',    icon:'✂️'},
+  {id:'nail',   name:'Nail Art Studio',    icon:'💅'},
+  {id:'coach',  name:'Coaching / Tuition', icon:'📚'},
+  {id:'clinic', name:'Clinic / Medical',   icon:'🩺'},
+  {id:'retail', name:'Retail Shop',        icon:'🛍️'},
+  {id:'realty', name:'Real Estate',        icon:'🏠'},
+  {id:'hotel',  name:'Hotel / Homestay',   icon:'🏨'},
+  {id:'event',  name:'Event / Decor',      icon:'🎊'},
+  {id:'auto',   name:'Auto / Garage',      icon:'🔧'},
+  {id:'general',name:'Other / General',    icon:'🏢'},
+];
+
+const BASE_SECTIONS = [
+  { id:'sm', name:'Social Media Presence', icon:'📱', qs:[
+    {key:'sm1', q:'Do they have an active Instagram page?', hint:'Check followers, last post date, story activity, highlights'},
+    {key:'sm2', q:'Quality of existing content (visuals, captions)', hint:'Professional photos/reels vs blurry phone shots with no branding'},
+    {key:'sm3', q:'Are they running Reels or video content?', hint:'Reels get 3× more reach than static posts'},
+    {key:'sm4', q:'Do they respond to DMs and comments?', hint:'Engagement speed and conversion from social DMs'},
+    {key:'sm5', q:'Are they running Instagram / Facebook Ads?', hint:'Meta Ads, budget awareness, targeting setup'},
+  ]},
+  { id:'gp', name:'Google Presence', icon:'📍', qs:[
+    {key:'gp1', q:'Is Google Business Profile set up and verified?', hint:'Check name, address, phone, hours, website accuracy'},
+    {key:'gp2', q:'Do they have photos on Google Maps listing?', hint:'Businesses with photos get 42% more direction requests'},
+    {key:'gp3', q:'Number and quality of Google reviews', hint:'Check star rating, quantity, and if they reply to reviews'},
+    {key:'gp4', q:'Are they showing up in "near me" searches?', hint:'Search their category + area on Google Maps to check'},
+  ]},
+  { id:'wd', name:'Website & Digital', icon:'🌐', qs:[
+    {key:'wd1', q:'Do they have a website?', hint:'Is it mobile-friendly, fast-loading, and has contact info?'},
+    {key:'wd2', q:'Is their branding consistent across platforms?', hint:'Same logo, colors, tone — Instagram, Google, WhatsApp, website'},
+    {key:'wd3', q:'Do they have WhatsApp Business set up?', hint:'Auto-replies, product catalog, business hours in bio'},
+  ]},
+  { id:'lg', name:'Lead Generation & Sales', icon:'🎯', qs:[
+    {key:'lg1', q:'How do they currently get new clients?', hint:'Only word of mouth? Referrals? Walk-ins? Paid ads?'},
+    {key:'lg2', q:'Do they have any lead capture system?', hint:'Google Form, landing page, DM link, inquiry form'},
+    {key:'lg3', q:'Do they follow up with leads or lost clients?', hint:'WhatsApp follow-up, SMS, call-back system'},
+    {key:'lg4', q:'Do they have offers, loyalty programs, or referral deals?', hint:'Discount cards, "bring a friend", seasonal promos'},
+  ]},
+  { id:'cb', name:'Content & Brand Identity', icon:'🎨', qs:[
+    {key:'cb1', q:'Do they post consistently? (content calendar)', hint:'Even 3× per week consistently is a strong signal'},
+    {key:'cb2', q:'Is their brand voice clear and recognizable?', hint:'Does content feel like "them" or generic random posts?'},
+    {key:'cb3', q:'Do they use trending audio, hashtags, formats?', hint:'Reels trends, polls, story stickers, collabs, location tags'},
+  ]},
+];
+
+const EXTRA_SECTIONS = {
+  gym:[{id:'gx', name:'Gym-Specific', icon:'🏋️', qs:[
+    {key:'gx1', q:'Do they promote transformation stories / member results?', hint:'Before/after, testimonials, success posts'},
+    {key:'gx2', q:'Do they offer trial sessions or referral incentives?', hint:'Free trial class, bring-a-friend discounts'},
+    {key:'gx3', q:'Are membership plans, timings, trainers visible online?', hint:'Bio, highlights, website, or Google listing'},
+  ]}],
+  cafe:[{id:'cx', name:'Cafe/Restaurant-Specific', icon:'☕', qs:[
+    {key:'cx1', q:'Is their menu visible on Instagram, Google, Zomato/Swiggy?', hint:'Online discoverability is critical for F&B'},
+    {key:'cx2', q:'Do they post food photography or behind-the-scenes reels?', hint:'Plating reels, barista action, chef stories'},
+    {key:'cx3', q:'Do they have a table reservation or order link in bio?', hint:'Low-friction conversion path from social'},
+    {key:'cx4', q:'Are they on Zomato/Swiggy with complete profile?', hint:'Ratings, photos, offers, updated menu'},
+  ]}],
+  salon:[{id:'sx', name:'Salon-Specific', icon:'✂️', qs:[
+    {key:'sx1', q:'Do they post before/after transformation reels?', hint:'Hair, skin, bridal — highest engagement for salons'},
+    {key:'sx2', q:'Is appointment booking easy — online or WhatsApp?', hint:'Click-to-book link in bio'},
+    {key:'sx3', q:'Are services with prices or packages shown online?', hint:'Instagram highlights or bio link menu page'},
+  ]}],
+  nail:[{id:'nx', name:'Nail Art-Specific', icon:'💅', qs:[
+    {key:'nx1', q:'Are they posting detailed nail art reels and close-ups?', hint:'Nail content is extremely high-engagement on Instagram'},
+    {key:'nx2', q:'Do they show their work process or time-lapse reels?', hint:'Speed-art videos consistently go viral'},
+    {key:'nx3', q:'Are they active on seasonal/bridal/festival content?', hint:'Festive nail designs drive booking spikes'},
+  ]}],
+  coach:[{id:'tc', name:'Coaching-Specific', icon:'📚', qs:[
+    {key:'tc1', q:'Do they post student results, toppers, or testimonials?', hint:'Social proof is everything in the edu-space'},
+    {key:'tc2', q:'Are batch timings, syllabus, and fees visible online?', hint:'Reduces back-and-forth, improves lead quality'},
+    {key:'tc3', q:'Do they run free demo classes or offer trial content?', hint:'Lead magnet for education businesses'},
+  ]}],
+  clinic:[{id:'cl', name:'Clinic-Specific', icon:'🩺', qs:[
+    {key:'cl1', q:'Do they post health tips, awareness content, or doctor reels?', hint:'Authority content builds trust for clinics'},
+    {key:'cl2', q:'Is appointment booking available via WhatsApp or Google?', hint:'Click-to-call, Google Reserve, WhatsApp booking'},
+    {key:'cl3', q:'Do they have patient testimonials or case study posts?', hint:'Non-identifying, compliant trust-builder content'},
+  ]}],
+  retail:[{id:'rt', name:'Retail-Specific', icon:'🛍️', qs:[
+    {key:'rt1', q:'Do they post product showcases, unboxings, or new arrivals?', hint:'Product reels drive impulse visits and DMs'},
+    {key:'rt2', q:'Is there a WhatsApp catalog or online ordering option?', hint:'Easy buy path directly from social'},
+    {key:'rt3', q:'Do they run festival/seasonal offers with online promotion?', hint:'Diwali, New Year, Valentine — planned campaigns'},
+  ]}],
+  realty:[{id:'re', name:'Real Estate-Specific', icon:'🏠', qs:[
+    {key:'re1', q:'Are they posting property walkthroughs or project reels?', hint:'Video tours massively improve lead quality'},
+    {key:'re2', q:'Do they have a lead capture form or WhatsApp inquiry link?', hint:'Instant-response system for inquiries'},
+    {key:'re3', q:'Are buyer testimonials or site visit experiences shared?', hint:'Trust-builder content for high-ticket decisions'},
+  ]}],
+  hotel:[{id:'ht', name:'Hotel/Homestay-Specific', icon:'🏨', qs:[
+    {key:'ht1', q:'Do they show room tours, amenities, and property reels?', hint:'Visual content drives direct booking decisions'},
+    {key:'ht2', q:'Are they listed on Booking.com, MakeMyTrip, Airbnb?', hint:'Platform presence and rating quality'},
+    {key:'ht3', q:'Is direct booking (phone/WhatsApp) easy from social?', hint:'Avoid commission by driving direct bookings'},
+  ]}],
+  event:[{id:'ev', name:'Event/Decor-Specific', icon:'🎊', qs:[
+    {key:'ev1', q:'Do they post event setups, behind-the-scenes, and reels?', hint:'Portfolio reels are the primary sales tool'},
+    {key:'ev2', q:'Are packages, pricing, and contact easy to find?', hint:'Venues need instant contact + package clarity'},
+    {key:'ev3', q:'Do they have testimonials from past event clients?', hint:'Word-of-mouth social proof is massive for events'},
+  ]}],
+  auto:[{id:'au', name:'Auto/Garage-Specific', icon:'🔧', qs:[
+    {key:'au1', q:'Do they post before/after repair reels or work-in-progress?', hint:'Trust-builder content for service businesses'},
+    {key:'au2', q:'Is pricing, services, and location clear online?', hint:'Google listing and WhatsApp contact accessibility'},
+    {key:'au3', q:'Do they have Google reviews from satisfied customers?', hint:'Reviews drive walk-in traffic significantly'},
+  ]}],
+  general:[]
+};
+
+const PLAN_DB = {
+  sm:{
+    1:['Set up/optimize Instagram profile — bio, link in bio, highlights','Create 12 branded content pieces (mix of posts + reels) for launch'],
+    3:['Launch weekly Reels schedule (3×/week minimum)','Run first Meta Ad campaign targeting local Navi Mumbai audience'],
+    6:['Scale to 4×/week content calendar + local influencer collabs','Monthly paid campaign with full conversion tracking and reporting'],
+  },
+  gp:{
+    1:['Set up and verify Google Business Profile completely','Upload 20+ high-quality photos to Google Maps listing'],
+    3:['Implement review request system — target 30+ Google reviews','Optimize listing for "near me" searches with local keywords'],
+    6:['Google Ads campaign for high-intent local searches','Monthly GBP post updates, Q&A management, insights review'],
+  },
+  wd:{
+    1:['Set up WhatsApp Business with auto-replies and product catalog','Create professional link-in-bio landing page'],
+    3:['Full mobile-optimized website with booking/inquiry form','Consistent brand identity across all platforms standardized'],
+    6:['Website SEO for local keywords + blog updates','Monthly website performance review and content refresh'],
+  },
+  lg:{
+    1:['Set up lead capture — Google Form + WhatsApp inquiry link in bio','Launch referral incentive — "bring a friend" offer'],
+    3:['Build WhatsApp broadcast list + weekly follow-up messages','Lead magnet campaign — free session, voucher, or audit'],
+    6:['Full DM automation for lead nurturing and follow-up','Monthly seasonal offer campaigns tied to festivals and events'],
+  },
+  cb:{
+    1:['Define brand colors, tone, and visual style guide','Create 4 evergreen content templates for reels and posts'],
+    3:['Launch themed weekly content calendar','Trending audio strategy + hashtag research for niche'],
+    6:['Monthly content performance audits and strategy refresh','User-generated content strategy — get clients to tag and share'],
+  },
+};
+
+// ══════════════════════════════════════
+// STATE
+// ══════════════════════════════════════
+let currentStep = 1;
+let selectedBiz = null;
+let scores = {}; // {key: {score, note}}
+
+// ══════════════════════════════════════
+// INIT
+// ══════════════════════════════════════
+function init() {
+  buildStepBar();
+  buildBizGrid();
+  const today = new Date().toISOString().split('T')[0];
+  document.getElementById('f-date').value = today;
+}
+
+function buildStepBar() {
+  const steps = ['Client info','Business type','Audit questions','Results & plan'];
+  const bar = document.getElementById('stepsBar');
+  bar.innerHTML = '';
+  steps.forEach((s,i) => {
+    const n = i+1;
+    const isDone = currentStep > n;
+    const isActive = currentStep === n;
+    bar.innerHTML += `
+      <div class="step-item">
+        <div class="step-wrap">
+          <div class="step-circle ${isDone?'done':''} ${isActive?'active':''}">
+            <span class="step-num">${n}</span>
+          </div>
+          <div class="step-label ${isDone?'done':''} ${isActive?'active':''}">${s}</div>
+        </div>
+      </div>
+      ${n<4?`<div class="step-line ${currentStep>n?'done':''}"></div>`:''}
+    `;
+  });
+}
+
+function buildBizGrid() {
+  const g = document.getElementById('bizGrid');
+  g.innerHTML = BIZ_TYPES.map(b=>`
+    <div class="biz-card ${selectedBiz===b.id?'sel':''}" onclick="selectBiz('${b.id}',this)">
+      <div class="biz-icon">${b.icon}</div>
+      <div class="biz-name">${b.name}</div>
+    </div>`).join('');
+}
+
+function selectBiz(id, el) {
+  selectedBiz = id;
+  document.querySelectorAll('.biz-card').forEach(c=>c.classList.remove('sel'));
+  el.classList.add('sel');
+}
+
+// ══════════════════════════════════════
+// NAVIGATION
+// ══════════════════════════════════════
+function goStep(n) {
+  if (n===2 && !document.getElementById('f-bizname').value.trim()) {
+    alert('Please enter the business name first.');
+    return;
+  }
+  if (n===3 && !selectedBiz) {
+    alert('Please select the business type.');
+    return;
+  }
+  if (n===4) {
+    buildResults();
+  }
+  if (n===3 && !document.getElementById('auditQs').innerHTML) {
+    buildAuditQs();
+  }
+
+  for (let i=1;i<=4;i++) {
+    document.getElementById('s'+i).style.display = i===n?'block':'none';
+  }
+  currentStep = n;
+  buildStepBar();
+
+  const labels = [null,'Client details','Business type','Audit questions','Results & plan'];
+  document.getElementById('progLabel').textContent = `Step ${n} of 4 — ${labels[n]}`;
+  document.getElementById('progPct').textContent = (n/4*100)+'%';
+  document.getElementById('progFill').style.width = (n/4*100)+'%';
+  window.scrollTo({top:0, behavior:'smooth'});
+}
+
+// ══════════════════════════════════════
+// BUILD AUDIT QUESTIONS
+// ══════════════════════════════════════
+function buildAuditQs() {
+  const extra = EXTRA_SECTIONS[selectedBiz] || [];
+  const allSections = [...BASE_SECTIONS, ...extra];
+  let html = '';
+  allSections.forEach(sec => {
+    html += `<div class="card" style="margin-bottom:16px">
+      <div class="section-header">
+        <div class="section-icon">${sec.icon}</div>
+        <div class="section-name">${sec.name}</div>
+        <div class="section-count">${sec.qs.length} questions</div>
+      </div>`;
+    sec.qs.forEach(q => {
+      const saved = scores[q.key] || {};
+      html += `<div class="question-block ${saved.score?'answered':''}" id="qb-${q.key}">
+        <div class="q-text">${q.q}</div>
+        <div class="q-hint">${q.hint}</div>
+        <div class="score-btns">
+          ${[1,2,3,4,5].map(v=>`<button class="score-btn ${saved.score===v?'sel':''}" data-val="${v}" data-key="${q.key}" onclick="setScore('${q.key}',${v},this)">${v}</button>`).join('')}
+          <span class="score-legend">1 = Poor &nbsp;·&nbsp; 3 = Okay &nbsp;·&nbsp; 5 = Excellent</span>
+        </div>
+        <button class="add-note-btn" onclick="toggleNote('${q.key}')">✏ Add note</button>
+        <div class="note-input" id="ni-${q.key}">
+          <textarea placeholder="Your observation about this..." oninput="saveNote('${q.key}',this.value)">${saved.note||''}</textarea>
+        </div>
+      </div>`;
+    });
+    html += '</div>';
+  });
+  document.getElementById('auditQs').innerHTML = html;
+}
+
+function setScore(key, val, btn) {
+  if (!scores[key]) scores[key] = {score:0, note:''};
+  scores[key].score = val;
+  const qb = document.getElementById('qb-'+key);
+  qb.querySelectorAll('.score-btn').forEach(b => {
+    b.classList.remove('sel');
+    if (parseInt(b.dataset.val) === val) b.classList.add('sel');
+  });
+  qb.classList.add('answered');
+}
+
+function saveNote(key, val) {
+  if (!scores[key]) scores[key] = {score:0, note:''};
+  scores[key].note = val;
+}
+
+function toggleNote(key) {
+  const ni = document.getElementById('ni-'+key);
+  ni.style.display = ni.style.display === 'block' ? 'none' : 'block';
+}
+
+// ══════════════════════════════════════
+// RESULTS
+// ══════════════════════════════════════
+function buildResults() {
+  const extra = EXTRA_SECTIONS[selectedBiz] || [];
+  const allSecs = [...BASE_SECTIONS, ...extra];
+  let totalQ=0, totalScore=0;
+  const catData = {};
+  allSecs.forEach(sec => {
+    let cs=0, cq=0;
+    sec.qs.forEach(q => {
+      const s = (scores[q.key]||{}).score||0;
+      totalScore+=s; totalQ++;
+      cs+=s; cq++;
+    });
+    catData[sec.id] = {name:sec.name, score:cs, max:cq*5, pct:Math.round((cs/(cq*5))*100), qs:cq};
+  });
+  const overall = Math.round((totalScore/(totalQ*5))*100);
+  const weak = Object.entries(catData).filter(([,v])=>v.pct<50).map(([k])=>k);
+  const strong = Object.entries(catData).filter(([,v])=>v.pct>=70).map(([k])=>k);
+  const bizName = document.getElementById('f-bizname').value||'Client';
+  const owner = document.getElementById('f-owner').value;
+  const bizObj = BIZ_TYPES.find(b=>b.id===selectedBiz)||{icon:'🏢',name:'Business'};
+
+  let sc = overall>=70?'good':overall>=40?'mid':'bad';
+  let statusIcon = overall>=70?'✅':overall>=40?'⚠️':'🚨';
+  let statusTitle = overall>=70?'Good digital foundation — ready to scale':overall>=40?'Several gaps found — clear room to grow':'Urgent attention needed — almost no online presence';
+  let statusMsg = overall>=70
+    ? `${bizName} has a decent digital presence. Our focus will be on scaling consistency, paid growth, and building stronger lead systems.`
+    : overall>=40
+    ? `${bizName} has gaps in key areas. Strong opportunity to improve visibility, content quality, and lead flow.`
+    : `${bizName} is nearly invisible online. This is a blank canvas — popout.media can deliver massive impact from day one.`;
+
+  let catBars = Object.values(catData).map(c => {
+    const fc = c.pct>=70?'good':c.pct>=40?'mid':'';
+    return `<div class="cat-bar-row">
+      <div class="cat-bar-name">${c.name}</div>
+      <div class="cat-bar-track"><div class="cat-bar-fill ${fc}" style="width:${c.pct}%"></div></div>
+      <div class="cat-bar-pct">${c.pct}%</div>
+    </div>`;
+  }).join('');
+
+  // Build plan
+  const weakIds = Object.entries(catData).filter(([,v])=>v.pct<50).map(([k])=>k);
+  function getPlan(month) {
+    let items = [];
+    weakIds.forEach(id => {
+      if (PLAN_DB[id] && PLAN_DB[id][month]) items.push(...PLAN_DB[id][month]);
+    });
+    if (!items.length) {
+      const defaults = {1:['Audit all digital touchpoints and document gaps','Build unified brand kit — logo, colors, fonts standardized'],3:['Launch organic social media growth strategy','Implement lead capture and follow-up automation'],6:['Scale with paid ads and full automation stack','Quarterly performance review + strategy refinement']};
+      items = defaults[month];
+    }
+    return items.slice(0,5);
+  }
+
+  const html = `
+    <div class="card">
+      <div style="display:flex; align-items:center; gap:12px; margin-bottom:20px;">
+        <div style="font-size:32px">${bizObj.icon}</div>
+        <div>
+          <div style="font-size:18px;font-weight:700;">${bizName}</div>
+          <div style="font-size:13px;color:var(--text3)">${owner?owner+' · ':''}<span class="tag tag-biz">${bizObj.name}</span> · Audited today</div>
+        </div>
+      </div>
+      <div class="score-overview">
+        <div class="score-tile"><div class="val ${sc}">${overall}%</div><div class="lbl">Overall score</div></div>
+        <div class="score-tile"><div class="val">${totalScore}<span style="font-size:14px;color:var(--text3)">/${totalQ*5}</span></div><div class="lbl">Points</div></div>
+        <div class="score-tile"><div class="val bad">${weak.length}</div><div class="lbl">Areas to fix</div></div>
+        <div class="score-tile"><div class="val good">${strong.length}</div><div class="lbl">Strong areas</div></div>
+      </div>
+      <div class="status-banner ${sc}">
+        <div class="status-icon">${statusIcon}</div>
+        <div><div class="status-title">${statusTitle}</div><div class="status-body">${statusMsg}</div></div>
+      </div>
+      <hr class="divider">
+      <div style="font-size:12px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:0.8px;margin-bottom:14px">Category breakdown</div>
+      <div class="cat-bars">${catBars}</div>
+    </div>
+
+    <div class="plan-section">
+      <div class="plan-title">📅 What popout.media will deliver</div>
+      <div class="plan-cards">
+        <div class="plan-card">
+          <div class="plan-badge m1">Month 1</div>
+          <div class="plan-card-title">Quick wins & foundation</div>
+          ${getPlan(1).map(i=>`<div class="plan-item">${i}</div>`).join('')}
+        </div>
+        <div class="plan-card">
+          <div class="plan-badge m3">Month 3</div>
+          <div class="plan-card-title">Growth & visibility</div>
+          ${getPlan(3).map(i=>`<div class="plan-item">${i}</div>`).join('')}
+        </div>
+        <div class="plan-card">
+          <div class="plan-badge m6">Month 6</div>
+          <div class="plan-card-title">Scale & retention</div>
+          ${getPlan(6).map(i=>`<div class="plan-item">${i}</div>`).join('')}
+        </div>
+      </div>
+    </div>
+  `;
+  document.getElementById('resultsHtml').innerHTML = html;
+}
+
+// ══════════════════════════════════════
+// SAVE / HISTORY
+// ══════════════════════════════════════
+function getAuditData() {
+  const extra = EXTRA_SECTIONS[selectedBiz]||[];
+  const allSecs = [...BASE_SECTIONS, ...extra];
+  let totalQ=0, totalScore=0;
+  const catData = {};
+  allSecs.forEach(sec => {
+    let cs=0, cq=0;
+    sec.qs.forEach(q => {
+      const s=(scores[q.key]||{}).score||0;
+      totalScore+=s; totalQ++;
+      cs+=s; cq++;
+    });
+    catData[sec.id]={name:sec.name, score:cs, max:cq*5, pct:Math.round((cs/(cq*5))*100)};
+  });
+  const overall = Math.round((totalScore/(totalQ*5))*100);
+  const bizObj = BIZ_TYPES.find(b=>b.id===selectedBiz)||{icon:'🏢',name:'Business'};
+  return {
+    id: Date.now(),
+    bizname: document.getElementById('f-bizname').value,
+    owner: document.getElementById('f-owner').value,
+    phone: document.getElementById('f-phone').value,
+    location: document.getElementById('f-location').value,
+    insta: document.getElementById('f-insta').value,
+    revenue: document.getElementById('f-revenue').value,
+    date: document.getElementById('f-date').value,
+    notes: document.getElementById('f-notes').value,
+    subcat: document.getElementById('f-subcat').value,
+    bizType: selectedBiz,
+    bizLabel: bizObj.name,
+    bizIcon: bizObj.icon,
+    scores: JSON.parse(JSON.stringify(scores)),
+    overall,
+    catData,
+    totalScore,
+    totalQ,
+    savedAt: new Date().toISOString(),
+  };
+}
+
+function saveAudit() {
+  const data = getAuditData();
+  const audits = JSON.parse(localStorage.getItem('popout_audits')||'[]');
+  audits.unshift(data);
+  localStorage.setItem('popout_audits', JSON.stringify(audits));
+  alert('✅ Audit saved successfully!');
+}
+
+function saveAndNew() {
+  saveAudit();
+  resetAudit();
+  goStep(1);
+}
+
+function resetAudit() {
+  scores = {};
+  selectedBiz = null;
+  currentStep = 1;
+  document.getElementById('f-bizname').value='';
+  document.getElementById('f-owner').value='';
+  document.getElementById('f-phone').value='';
+  document.getElementById('f-location').value='';
+  document.getElementById('f-insta').value='';
+  document.getElementById('f-revenue').value='';
+  document.getElementById('f-notes').value='';
+  document.getElementById('f-subcat').value='';
+  document.getElementById('f-date').value=new Date().toISOString().split('T')[0];
+  document.getElementById('auditQs').innerHTML='';
+  document.getElementById('resultsHtml').innerHTML='';
+  buildBizGrid();
+}
+
+// ══════════════════════════════════════
+// HISTORY
+// ══════════════════════════════════════
+function renderHistory() {
+  const audits = JSON.parse(localStorage.getItem('popout_audits')||'[]');
+  const el = document.getElementById('historyContent');
+  if (!audits.length) {
+    el.innerHTML = `<div class="empty-state">
+      <div class="empty-icon">📋</div>
+      <div class="empty-text">No audits yet</div>
+      <div class="empty-sub">Complete your first client audit and save it — it'll appear here.</div>
+    </div>`;
+    return;
+  }
+  let rows = audits.map(a => {
+    const sc = a.overall>=70?'good':a.overall>=40?'mid':'bad';
+    const d = a.date ? new Date(a.date).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'}) : '—';
+    return `<tr>
+      <td>
+        <div class="history-biz-name">${a.bizIcon||'🏢'} ${a.bizname||'—'}</div>
+        <div class="history-biz-type">${a.bizLabel||''} ${a.location?'· '+a.location:''}</div>
+      </td>
+      <td style="color:var(--text2);font-size:13px">${a.owner||'—'}</td>
+      <td><span class="score-pill ${sc}">${a.overall}%</span></td>
+      <td style="color:var(--text2);font-size:13px">${d}</td>
+      <td>
+        <div class="action-btns">
+          <button class="icon-btn" title="View audit" onclick="viewAudit(${a.id})">👁</button>
+          <button class="icon-btn del" title="Delete" onclick="deleteAudit(${a.id})">🗑</button>
+        </div>
+      </td>
+    </tr>`;
+  }).join('');
+
+  el.innerHTML = `<div style="background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;">
+    <table class="history-table">
+      <thead>
+        <tr>
+          <th>Business</th>
+          <th>Owner</th>
+          <th>Score</th>
+          <th>Date</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>${rows}</tbody>
+    </table>
+  </div>`;
+}
+
+function deleteAudit(id) {
+  if (!confirm('Delete this audit? This cannot be undone.')) return;
+  let audits = JSON.parse(localStorage.getItem('popout_audits')||'[]');
+  audits = audits.filter(a=>a.id!==id);
+  localStorage.setItem('popout_audits', JSON.stringify(audits));
+  renderHistory();
+}
+
+function viewAudit(id) {
+  const audits = JSON.parse(localStorage.getItem('popout_audits')||'[]');
+  const a = audits.find(x=>x.id===id);
+  if (!a) return;
+  const sc = a.overall>=70?'good':a.overall>=40?'mid':'bad';
+  const d = a.date ? new Date(a.date).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'}) : '—';
+
+  let catBarsHtml = Object.values(a.catData||{}).map(c=>{
+    const fc = c.pct>=70?'good':c.pct>=40?'mid':'';
+    return `<div class="cat-bar-row">
+      <div class="cat-bar-name">${c.name}</div>
+      <div class="cat-bar-track"><div class="cat-bar-fill ${fc}" style="width:${c.pct}%"></div></div>
+      <div class="cat-bar-pct">${c.pct}%</div>
+    </div>`;
+  }).join('');
+
+  document.getElementById('modalContent').innerHTML = `
+    <div class="modal-bizname">${a.bizIcon||'🏢'} ${a.bizname}</div>
+    <div class="modal-meta">${a.bizLabel||''} ${a.owner?'· '+a.owner:''} ${a.location?'· '+a.location:''} · ${d}</div>
+    <div class="score-overview">
+      <div class="score-tile"><div class="val ${sc}">${a.overall}%</div><div class="lbl">Overall</div></div>
+      <div class="score-tile"><div class="val">${a.totalScore}/${a.totalQ*5}</div><div class="lbl">Points</div></div>
+      <div class="score-tile"><div class="val" style="font-size:14px;color:var(--text2)">${a.insta||'—'}</div><div class="lbl">Instagram</div></div>
+      <div class="score-tile"><div class="val" style="font-size:14px;color:var(--text2)">${a.revenue||'—'}</div><div class="lbl">Revenue</div></div>
+    </div>
+    <hr class="divider">
+    <div style="font-size:12px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:0.8px;margin-bottom:12px">Category scores</div>
+    <div class="cat-bars">${catBarsHtml}</div>
+    ${a.notes?`<hr class="divider"><div style="font-size:12px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:0.8px;margin-bottom:8px">Meeting notes</div><div style="font-size:13px;color:var(--text2);line-height:1.7;background:var(--bg3);border-radius:8px;padding:12px 16px">${a.notes}</div>`:''}
+  `;
+  document.getElementById('viewModal').classList.add('open');
+}
+
+function closeModal() {
+  document.getElementById('viewModal').classList.remove('open');
+}
+
+// ══════════════════════════════════════
+// PAGE SWITCH
+// ══════════════════════════════════════
+function showPage(id) {
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById('page-'+id).classList.add('active');
+  document.querySelectorAll('.nav-tab').forEach(t=>t.classList.remove('active'));
+  if (id==='audit') document.querySelectorAll('.nav-tab')[0].classList.add('active');
+  if (id==='history') { document.querySelectorAll('.nav-tab')[1].classList.add('active'); renderHistory(); }
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+document.getElementById('viewModal').addEventListener('click', function(e){
+  if (e.target===this) closeModal();
+});
+
+init();
+</script>
+</body>
+</html>
